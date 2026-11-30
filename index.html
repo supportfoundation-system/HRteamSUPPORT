@@ -360,7 +360,8 @@ window.DESK_SUITE = Object.assign({
       else if (ch === '"') q = true; else if (ch === ',') { r.push(c); c = ''; }
       else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; r.push(c); c = ''; if (r.some(x => x.trim())) rows.push(r); r = []; } else c += ch; }
     r.push(c); if (r.some(x => x.trim())) rows.push(r); return rows; };
-  const qt = v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  // ส่งออก CSV: วันที่ YYYY-MM-DD / timestamp → วว/ดด/ปปปป (พ.ศ.) ให้ทุกไฟล์ (นำเข้ากลับได้ — H.normDate รับ พ.ศ.)
+  const qt = v => { v = String(v == null ? '' : v); if (/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}[^,\n]*)?$/.test(v)) { const be = H.isoToBE(v.length > 10 ? H.iso(new Date(v)) : v); if (be) v = be; } return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   H.csv = rows => rows.map(r => r.map(qt).join(',')).join('\n');
   H.download = (name, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
   H.parseXlsx = async buf => {
