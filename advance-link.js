@@ -14,6 +14,7 @@
  *   window.DESK_SUITE = Object.assign(window.DESK_SUITE || {}, {
  *     ADVANCE_URL: "https://script.google.com/macros/s/…/exec",   // ระบบเงินยืม
  *     ADVANCE_DIV: "",                                            // (HR Desk) กองของแผนกบุคคลฯ
+ *     VOUCHER_URL: "https://script.google.com/macros/s/…/exec",   // ระบบพิมพ์ใบสำคัญรับ-จ่ายเงิน (ไม่ใส่ = ใช้ค่าเริ่มต้น · ทุกคนเห็น · VOUCHER_OPEN: "newtab" = เปิดแท็บใหม่)
  *     CHECK_URL:   "https://script.google.com/macros/s/…/exec",   // ระบบใบคุมต้นขั้วเช็ค (ไม่ใส่ = ใช้ค่าเริ่มต้น)
  *     CHECK_OPEN:  "inapp"                                        // "newtab" = เปิดแท็บใหม่แทน
  *     KITCHEN_URL: "https://script.google.com/macros/s/…/exec",   // ระบบครัวหมุนเวียน (ไม่ใส่ = ใช้ค่าเริ่มต้น)
@@ -29,6 +30,7 @@
   const DEFAULT_KITCHEN_URL = 'https://script.google.com/macros/s/AKfycbz0xAWiwCxCXk0VpAjPeGBUCOqqanR-bUMIZJmClEfC8NQZEYNVI5AP7Uxr7r6WylTF/exec';
   const DEFAULT_SIRIKIT_URL = 'https://script.google.com/macros/s/AKfycbysmQT7Dx8s9l52_rDaTUGMUPkrCc8BlIxTrS62Emy4WdngvoO6Z3xFHcnCVDCoQfDj6Q/exec';
   const DEFAULT_ANANDA_URL = 'https://script.google.com/macros/s/AKfycbxlZ-au1Gwc_60jgxB1Y01XIyTSE-z3r1X2UXsszQ5-NaPBddahzTActLAxlOhs8PtUcg/exec';
+  const DEFAULT_VOUCHER_URL = 'https://script.google.com/macros/s/AKfycbz0_S4krQP2QqWcxRfqPR1MnOZx82VpTtTH1ps5CITjewgJEq-8KKsx1OEd8aO4rM3f_g/exec';
   const DEFAULT_CHECK_URL = 'https://script.google.com/macros/s/AKfycbznnWnVRrYqZKHPOht7871GKJ1XziqJcTD93vXCdpM55YSLzLe_hwRq4ETPq15Nrc-uhg/exec';
   const MOBILE = 860;
   const cfg = () => window.DESK_SUITE || {};
@@ -61,6 +63,14 @@
       base: () => pick('CHECK_URL') || DEFAULT_CHECK_URL,
       url() { return this.base(); },
       newTab: () => pick('CHECK_OPEN') === 'newtab'
+    },
+    {
+      key: 'vch', name: 'พิมพ์ใบสำคัญรับ-จ่ายเงิน', short: 'ใบสำคัญ', badge: false,
+      icon: SVG('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/><path d="M9 17.5h6"/>'),
+      tint: 'linear-gradient(140deg,#7dd3fc,#f9a8d4)',
+      base: () => pick('VOUCHER_URL') || DEFAULT_VOUCHER_URL,
+      url() { return this.base(); },
+      newTab: () => pick('VOUCHER_OPEN') === 'newtab'
     },
     {
       key: 'kit', name: 'ครัวหมุนเวียน', short: 'ครัว', badge: false,
