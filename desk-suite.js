@@ -40,6 +40,8 @@
   }
 
   /* ---------- สถานะรถ ---------- */
+  // ระบบจองรถ: ปิดไว้ก่อน (8 ธ.ค. 2569 · ผู้ใช้แจ้งว่าวุ่นวาย ใช้ระบบแยกต่างหาก) · เปิดกลับ: ใส่ CAR_ENABLED: true ใน DESK_SUITE
+  const CAR = C.CAR_ENABLED === true;
   let car = { loaded: false, ok: false }, carAt = 0, carBusy = false;
   const hm = s => String(s || '').slice(11, 16);
   const when = s => { if (!s) return ''; const d = s.slice(0, 10), t = new Date(), td = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); return d === td ? hm(s) + ' น.' : s.slice(8, 10) + '/' + s.slice(5, 7) + ' ' + hm(s) + ' น.'; };
@@ -53,6 +55,7 @@
     return { cls: 'free', word: 'ว่าง', sub: n ? 'คิวถัดไป ' + when(n.start) + ' · ' + n.name : 'ไม่มีคิวจอง · จองได้เลย', plate };
   }
   async function loadCar(force) {
+    if (!CAR) return;
     if (!C.CAR_APP_URL || carBusy || (!force && Date.now() - carAt < 25000)) return;
     carBusy = true;
     try {
@@ -144,6 +147,7 @@
     return C.CAR_APP_URL + (C.CAR_APP_URL.indexOf('?') < 0 ? '?' : '&') + q.join('&');
   }
   function openCar(page) {
+    if (!CAR) return;
     closeSwitch();
     if (!C.CAR_APP_URL) { alert('ยังไม่ได้ตั้งค่าลิงก์ระบบจองรถ\nใส่ CAR_APP_URL (ลิงก์ .../exec ของ Apps Script) ใน DESK_SUITE'); return; }
     const url = carUrl(page);
@@ -176,12 +180,12 @@
     let sw = $('#dsSw');
     if (!sw) {
       sw = document.createElement('div'); sw.id = 'dsSw'; sw.className = 'ds-sw noprint';
-      const row = (key, title, sub, href, cur) => (cur ? '<div class="ds-swr cur">' : href ? '<a class="ds-swr" href="' + esc(href) + '">' : '<button type="button" class="ds-swr" data-ds-open="car">') +
+      const row = (key, title, sub, href, cur) => (!cur && !href && key !== 'car') ? '' : (cur ? '<div class="ds-swr cur">' : href ? '<a class="ds-swr" href="' + esc(href) + '">' : '<button type="button" class="ds-swr" data-ds-open="car">') +
         '<img src="' + ICON[key] + '" alt=""><span class="ds-swm"><b>' + title + '</b><span class="ds-swsub"' + (key === 'car' ? ' id="dsSwCar"' : '') + '>' + sub + '</span></span>' + (cur ? '<span class="ds-cur">กำลังใช้</span>' : '<span class="ds-chev">›</span>') + (cur ? '</div>' : href ? '</a>' : '</button>');
       sw.innerHTML = '<div class="ds-swbg"></div><div class="ds-sws" role="dialog" aria-label="สลับแอป"><i class="ds-grab"></i><div class="ds-swh">แอปในชุด Desk</div>' +
         row('team', 'Team Desk', 'มอบหมายและติดตามงาน', APP === 'team' ? '' : C.TEAM_DESK_URL, APP === 'team') +
         row('hr', 'HR Desk', 'แผนกบุคคลและสวัสดิการ', APP === 'hr' ? '' : C.HR_DESK_URL, APP === 'hr') +
-        row('car', 'จองรถประจำฝ่าย', '', '', false) + '</div>';
+        (CAR ? row('car', 'จองรถประจำฝ่าย', '', '', false) : '') + '</div>';
       document.body.appendChild(sw);
       sw.querySelector('.ds-swbg').onclick = closeSwitch;
       sw.querySelectorAll('a.ds-swr[href=""]').forEach(a => a.remove());
@@ -210,14 +214,14 @@
       if (el.closest('.side')) { el.setAttribute('data-ds-open', 'switch'); el.title = 'สลับแอป'; }
     });
     const side = $('.side'), meBox = side && $('.me', side);
-    if (side && meBox && !$('.ds-nav', side)) {
+    if (side && meBox && !$('.ds-nav', side) && (CAR || C.HR_DESK_URL)) {
       const n = document.createElement('nav'); n.className = 'nav ds-nav';
-      n.innerHTML = '<div class="gh">แอปในชุด</div><button type="button" data-ds-open="car">' + CAR_SVG + '<span>จองรถประจำฝ่าย</span><i data-ds-dot class="ds-dot"></i></button>' +
+      n.innerHTML = '<div class="gh">แอปในชุด</div>' + (CAR ? '<button type="button" data-ds-open="car">' + CAR_SVG + '<span>จองรถประจำฝ่าย</span><i data-ds-dot class="ds-dot"></i></button>' : '') +
         (C.HR_DESK_URL ? '<button type="button" onclick="location.href=\'' + esc(C.HR_DESK_URL) + '\'"><img class="ds-ni" src="' + ICON.hr + '" alt=""><span>HR Desk</span></button>' : '');
       side.insertBefore(n, meBox);
     }
     const tb = $('.tabbar');
-    if (tb && !$('.ds-tab', tb)) {
+    if (CAR && tb && !$('.ds-tab', tb)) {
       const btns = tb.querySelectorAll(':scope > button'), at = btns[Math.floor(btns.length / 2)] || null;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ds-tab'; b.setAttribute('data-ds-open', 'car');
       b.innerHTML = '<span class="ds-tabi">' + CAR_SVG + '</span><span>จองรถ</span>';
@@ -229,7 +233,7 @@
       const ttl = $('.ttl', ab); ab.insertBefore(b, ttl || ab.firstChild);
     }
     const v = me().view, top = $('.main > .top');
-    if (top && ['dash', 'org', 'mine'].indexOf(v) >= 0 && !$('.main > .ds-carcard')) top.insertAdjacentHTML('afterend', card());
+    if (CAR && top && ['dash', 'org', 'mine'].indexOf(v) >= 0 && !$('.main > .ds-carcard')) top.insertAdjacentHTML('afterend', card());
   }
   function ensureHr() {
     document.querySelectorAll('.logo:not([data-ds])').forEach(el => {
@@ -237,9 +241,9 @@
       if (el.closest('.side')) { el.setAttribute('data-ds-open', 'switch'); el.title = 'สลับแอป'; }
     });
     const side = $('.side'), sp = side && $('.sp', side);
-    if (side && sp && !$('.ds-nav', side)) {
+    if (side && sp && !$('.ds-nav', side) && (CAR || C.TEAM_DESK_URL)) {
       const n = document.createElement('div'); n.className = 'ds-nav';
-      n.innerHTML = '<div class="sg">แอปในชุด</div><button type="button" class="nv" data-ds-open="car"><span class="ds-nvi">' + CAR_SVG + '</span><span class="g1">จองรถประจำฝ่าย</span><i data-ds-dot class="ds-dot"></i></button>' +
+      n.innerHTML = '<div class="sg">แอปในชุด</div>' + (CAR ? '<button type="button" class="nv" data-ds-open="car"><span class="ds-nvi">' + CAR_SVG + '</span><span class="g1">จองรถประจำฝ่าย</span><i data-ds-dot class="ds-dot"></i></button>' : '') +
         (C.TEAM_DESK_URL ? '<a class="nv" href="' + esc(C.TEAM_DESK_URL) + '"><img class="ds-ni" src="' + ICON.team + '" alt=""><span class="g1">Team Desk</span></a>' : '');
       side.insertBefore(n, sp);
     }
@@ -255,18 +259,18 @@
       if (!tb) {
         tb = document.createElement('nav'); tb.className = 'ds-tabbar noprint';
         const it = (k, l) => '<button type="button" data-act="view" data-a="' + k + '" data-k="' + k + '">' + svg(ICO[k]) + '<span>' + l + '</span></button>';
-        tb.innerHTML = it('board', 'บอร์ด') + it('dash', 'ภาพรวม') + '<button type="button" class="ds-tab" data-ds-open="car"><span class="ds-tabi">' + CAR_SVG + '</span><span>จองรถ</span></button>' + it('cal', 'ปฏิทิน') +
+        tb.innerHTML = it('board', 'บอร์ด') + it('dash', 'ภาพรวม') + (CAR ? '<button type="button" class="ds-tab" data-ds-open="car"><span class="ds-tabi">' + CAR_SVG + '</span><span>จองรถ</span></button>' : '') + it('cal', 'ปฏิทิน') +
           '<button type="button" data-act="menu" data-k="menu">' + svg(ICO.menu) + '<span>เมนู</span></button>';
         app.appendChild(tb);
       }
       tb.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.getAttribute('data-k') === v));
     }
     const ph = $('.content .ph2');
-    if (ph && ['board', 'dash'].indexOf(v) >= 0 && !$('.content > .ds-carcard')) ph.insertAdjacentHTML('afterend', card());
+    if (CAR && ph && ['board', 'dash'].indexOf(v) >= 0 && !$('.content > .ds-carcard')) ph.insertAdjacentHTML('afterend', card());
   }
   function ensure() {
     try { (APP === 'hr' ? ensureHr : ensureTeam)(); } catch (e) { /* ไม่ให้ส่วนเสริมทำแอปหลักพัง */ }
-    if (document.querySelector('[data-ds-card]:empty')) paintCar();
+    if (CAR && document.querySelector('[data-ds-card]:empty')) paintCar();
     loadCar(false);
   }
 
