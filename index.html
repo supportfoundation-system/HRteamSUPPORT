@@ -1173,7 +1173,7 @@ H.D.task = () => { const t = S.d.tasks.find(x => x.id === S.dlg.data); if (!t) r
     S.msg.ins = 'ซิงก์จากทะเบียนแล้ว: เพิ่มผู้เอาประกันใหม่ ' + add.length + ' · อัปเดตข้อมูล ' + upd.length + ' (เฉพาะเจ้าหน้าที่มูลนิธิที่ปฏิบัติงาน)' + (noCard ? ' · ข้าม ' + noCard + ' คนที่ไม่มีเลขบัตร 13 หลัก' : ''); await H.load('ins'); H.render(); };
 
   // ======================= สถิติการเบิกจ่าย =======================
-  reg('pay', 'สถิติเบิกจ่าย', () => S.d.pays.length + (S.d.wel || []).length, ['สถิติการเบิกจ่าย', 'เงินบำเหน็จ เงินรางวัล/เงินพิเศษ และสวัสดิการ/ค่าจัดการศพ — จำนวนเรื่อง จำนวนเช็ค จำนวนเงิน และผู้รับเงิน'], () => '<button class="btn ghost" data-act="expPay">↓ ส่งออก CSV</button><button class="btn primary" data-act="openPay">+ บันทึกการเบิกจ่าย</button>');
+  reg('pay', 'สถิติเบิกจ่าย', () => '', ['สถิติการเบิกจ่าย', 'เงินบำเหน็จ เงินรางวัล/เงินพิเศษ และสวัสดิการ/ค่าจัดการศพ — จำนวนเรื่อง จำนวนเช็ค จำนวนเงิน และผู้รับเงิน'], () => '<button class="btn ghost" data-act="expPay">↓ ส่งออก CSV</button><button class="btn primary" data-act="openPay">+ บันทึกการเบิกจ่าย</button>');
   const pc = k => H.PCAT.find(c => c[0] === k) || [k, k, 'gray'];
   // หมวดที่แสดง/ใช้งาน (ตัดเงินเดือน/ค่าตอบแทน · พ.ช.ค./เงินเพิ่ม · นำส่ง ปกส./กยศ. ออก)
   const PHIDE = ['sal', 'pch', 'rem'], PV = H.PCAT.filter(c => !PHIDE.includes(c[0])), pvis = p => !PHIDE.includes(p.category);
